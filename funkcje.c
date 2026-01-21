@@ -66,7 +66,7 @@ void edytuj(Gracz *glowa) {
 
 void wypisz(Gracz *glowa) {
     if (glowa == NULL) {
-        printf("Lista jest pusta.\n");
+        printf("Baza jest pusta.\n");
         return;
     }
     printf("\n%-15s | %-5s | %-5s\n", "Nick", "Rok", "Kasa");
@@ -74,7 +74,6 @@ void wypisz(Gracz *glowa) {
         printf("%-15s | %-5d | %-5d\n", glowa->nick, glowa->rok, glowa->kasa);
         glowa = glowa->next;
     }
-    printf("\n");
 }
 
 void szukaj(Gracz *glowa) {
@@ -231,5 +230,35 @@ void graj(Gracz *glowa) {
                 }
             }
         }
+    }
+}
+
+void ranking(Gracz *glowa) {
+    if (glowa == NULL) return;
+    sortujKasa(glowa);
+    printf("\n--- TOP 3 BOGACZY ---\n");
+    int i = 1;
+    while (glowa != NULL && i <= 3) {
+        printf("%d. %s: %d$\n", i, glowa->nick, glowa->kasa);
+        glowa = glowa->next;
+        i++;
+    }
+}
+
+void pozyczka(Gracz *glowa) {
+    char cel[50];
+    printf("Dla kogo reset: ");
+    scanf("%49s", cel);
+    while (glowa != NULL) {
+        if (strcmp(glowa->nick, cel) == 0) {
+            if (glowa->kasa <= 0) {
+                glowa->kasa = 100;
+                printf("Dostales 100$ na start.\n");
+            } else {
+                printf("Masz jeszcze kase.\n");
+            }
+            return;
+        }
+        glowa = glowa->next;
     }
 }

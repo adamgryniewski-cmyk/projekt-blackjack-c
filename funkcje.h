@@ -21,5 +21,7 @@ void zapisz(Gracz *glowa, char *nazwa);
 void wczytaj(Gracz **glowa, char *nazwa);
 void graj(Gracz *glowa);
 void czysc(Gracz **glowa);
+void ranking(Gracz *glowa);
+void pozyczka(Gracz *glowa);
 
 #endif
