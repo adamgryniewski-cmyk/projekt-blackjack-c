@@ -11,15 +11,31 @@ void flush() {
 
 void dodaj(Gracz **glowa) {
     Gracz *nowy = (Gracz*)malloc(sizeof(Gracz));
-    if (nowy == NULL) return;
+    if (nowy == NULL) {
+        printf("Blad: Brak pamieci.\n");
+        return;
+    }
 
     printf("Nick: ");
-    scanf("%49s", nowy->nick);
+    if (scanf("%49s", nowy->nick) != 1) {
+        free(nowy);
+        flush();
+        return;
+    }
+
     printf("Rok ur: ");
-    scanf("%d", &nowy->rok);
+    if (scanf("%d", &nowy->rok) != 1) {
+        free(nowy);
+        flush();
+        return;
+    }
     
-    if (nowy->rok > 2008) {
-        printf("Wroc po 18 chamie\n");
+    time_t t = time(NULL);
+    struct tm tm = *localtime(&t);
+    int obecnyRok = tm.tm_year + 1900;
+
+    if (obecnyRok - nowy->rok < 18) {
+        printf("Musisz miec 18 lat, zapraszamy pozniej.\n");
         free(nowy);
         return;
     }
@@ -32,7 +48,7 @@ void dodaj(Gracz **glowa) {
 void usun(Gracz **glowa) {
     char cel[50];
     printf("Kogo usunac: ");
-    scanf("%49s", cel);
+    if (scanf("%49s", cel) != 1) { flush(); return; }
     
     Gracz *curr = *glowa;
     Gracz *prev = NULL;
@@ -42,26 +58,28 @@ void usun(Gracz **glowa) {
             if (prev == NULL) *glowa = curr->next;
             else prev->next = curr->next;
             free(curr);
-            printf("Usunieto.\n");
+            printf("Gracz usuniety.\n");
             return;
         }
         prev = curr;
         curr = curr->next;
     }
+    printf("Nie znaleziono gracza.\n");
 }
 
 void edytuj(Gracz *glowa) {
     char cel[50];
     printf("Kogo edytowac: ");
-    scanf("%49s", cel);
+    if (scanf("%49s", cel) != 1) { flush(); return; }
     while (glowa != NULL) {
         if (strcmp(glowa->nick, cel) == 0) {
             printf("Nowa kasa: ");
-            scanf("%d", &glowa->kasa);
+            if (scanf("%d", &glowa->kasa) != 1) flush();
             return;
         }
         glowa = glowa->next;
     }
+    printf("Nie znaleziono gracza.\n");
 }
 
 void wypisz(Gracz *glowa) {
@@ -78,14 +96,17 @@ void wypisz(Gracz *glowa) {
 
 void szukaj(Gracz *glowa) {
     char cel[50];
+    int znaleziono = 0;
     printf("Szukaj nicku: ");
-    scanf("%49s", cel);
+    if (scanf("%49s", cel) != 1) { flush(); return; }
     while (glowa != NULL) {
         if (strstr(glowa->nick, cel) != NULL) {
             printf("Znaleziono: %s, Kasa: %d\n", glowa->nick, glowa->kasa);
+            znaleziono = 1;
         }
         glowa = glowa->next;
     }
+    if (!znaleziono) printf("Brak wynikow dla: %s\n", cel);
 }
 
 void sortujNick(Gracz *glowa) {
@@ -128,7 +149,10 @@ void sortujKasa(Gracz *glowa) {
 
 void zapisz(Gracz *glowa, char *nazwa) {
     FILE *f = fopen(nazwa, "w");
-    if (!f) return;
+    if (!f) {
+        printf("Blad: Nie udalo sie otworzyc pliku do zapisu.\n");
+        return;
+    }
     while (glowa != NULL) {
         fprintf(f, "%s %d %d\n", glowa->nick, glowa->rok, glowa->kasa);
         glowa = glowa->next;
@@ -148,7 +172,10 @@ void czysc(Gracz **glowa) {
 void wczytaj(Gracz **glowa, char *nazwa) {
     czysc(glowa);
     FILE *f = fopen(nazwa, "r");
-    if (!f) return;
+    if (!f) {
+        printf("Informacja: Nie znaleziono pliku bazy. Zostanie utworzony nowy.\n");
+        return;
+    }
     char n[50]; int r, k;
     while (fscanf(f, "%49s %d %d", n, &r, &k) == 3) {
         Gracz *nowy = (Gracz*)malloc(sizeof(Gracz));
@@ -172,7 +199,7 @@ int losuj() {
 void graj(Gracz *glowa) {
     char cel[50];
     printf("Kto gra (nick): ");
-    scanf("%49s", cel);
+    if (scanf("%49s", cel) != 1) { flush(); return; }
     Gracz *g = glowa;
     while (g != NULL) {
         if (strcmp(g->nick, cel) == 0) break;
@@ -184,12 +211,12 @@ void graj(Gracz *glowa) {
     while (wybor != 2) {
         printf("\nGrasz jako: %s | Saldo: %d\n", g->nick, g->kasa);
         printf("1. Rozdanie\n2. Wyjscie\nWybor: ");
-        scanf("%d", &wybor);
+        if (scanf("%d", &wybor) != 1) { flush(); continue; }
 
         if (wybor == 1) {
             int stawka;
             printf("Stawka: ");
-            scanf("%d", &stawka);
+            if (scanf("%d", &stawka) != 1) { flush(); continue; }
             if (stawka > g->kasa || stawka < 1) {
                 printf("Bledna stawka.\n");
                 continue;
@@ -206,14 +233,14 @@ void graj(Gracz *glowa) {
                 int dec = 1;
                 while (pG < 21 && dec == 1) {
                     printf("1. Dobierz 2. Stop: ");
-                    scanf("%d", &dec);
+                    if (scanf("%d", &dec) != 1) { flush(); break; }
                     if (dec == 1) {
                         pG += losuj();
                         printf("Masz: %d\n", pG);
                     }
                 }
                 if (pG > 21) {
-                    printf("Lipa! Przegrales.\n");
+                    printf("Przegrana - przekroczyles 21.\n");
                     g->kasa -= stawka;
                 } else {
                     while (pK < 17) pK += losuj();
@@ -222,7 +249,7 @@ void graj(Gracz *glowa) {
                         printf("Wygrywasz!\n");
                         g->kasa += stawka;
                     } else if (pG < pK) {
-                        printf("Przegrywasz;(\n");
+                        printf("Przegrywasz.\n");
                         g->kasa -= stawka;
                     } else {
                         printf("Remis.\n");
@@ -234,7 +261,10 @@ void graj(Gracz *glowa) {
 }
 
 void ranking(Gracz *glowa) {
-    if (glowa == NULL) return;
+    if (glowa == NULL) {
+        printf("Brak graczy do rankingu.\n");
+        return;
+    }
     sortujKasa(glowa);
     printf("\n--- TOP 3 BOGACZY ---\n");
     int i = 1;
@@ -248,17 +278,18 @@ void ranking(Gracz *glowa) {
 void pozyczka(Gracz *glowa) {
     char cel[50];
     printf("Dla kogo reset: ");
-    scanf("%49s", cel);
+    if (scanf("%49s", cel) != 1) { flush(); return; }
     while (glowa != NULL) {
         if (strcmp(glowa->nick, cel) == 0) {
             if (glowa->kasa <= 0) {
                 glowa->kasa = 100;
-                printf("Dostales 100$ na start.\n");
+                printf("Przyznano wsparcie 100$.\n");
             } else {
-                printf("Masz jeszcze kase.\n");
+                printf("Gracz wciaz posiada srodki.\n");
             }
             return;
         }
         glowa = glowa->next;
     }
+    printf("Nie znaleziono gracza.\n");
 }
