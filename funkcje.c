@@ -4,19 +4,17 @@
 #include <time.h>
 #include "funkcje.h"
 
-#define RED "\033[0;31m"
-#define GREEN "\033[0;32m"
-#define YELLOW "\033[0;33m"
-#define RESET "\033[0m"
-
 void flush() {
-    while(getchar() != '\n');
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
 }
 
 void dodaj(Gracz **glowa) {
     Gracz *nowy = (Gracz*)malloc(sizeof(Gracz));
+    if (nowy == NULL) return;
+
     printf("Nick: ");
-    scanf("%s", nowy->nick);
+    scanf("%49s", nowy->nick);
     printf("Rok ur: ");
     scanf("%d", &nowy->rok);
     
@@ -34,7 +32,7 @@ void dodaj(Gracz **glowa) {
 void usun(Gracz **glowa) {
     char cel[50];
     printf("Kogo usunac: ");
-    scanf("%s", cel);
+    scanf("%49s", cel);
     
     Gracz *curr = *glowa;
     Gracz *prev = NULL;
@@ -55,7 +53,7 @@ void usun(Gracz **glowa) {
 void edytuj(Gracz *glowa) {
     char cel[50];
     printf("Kogo edytowac: ");
-    scanf("%s", cel);
+    scanf("%49s", cel);
     while (glowa != NULL) {
         if (strcmp(glowa->nick, cel) == 0) {
             printf("Nowa kasa: ");
@@ -67,6 +65,10 @@ void edytuj(Gracz *glowa) {
 }
 
 void wypisz(Gracz *glowa) {
+    if (glowa == NULL) {
+        printf("Lista jest pusta.\n");
+        return;
+    }
     printf("\n%-15s | %-5s | %-5s\n", "Nick", "Rok", "Kasa");
     while (glowa != NULL) {
         printf("%-15s | %-5d | %-5d\n", glowa->nick, glowa->rok, glowa->kasa);
@@ -78,7 +80,7 @@ void wypisz(Gracz *glowa) {
 void szukaj(Gracz *glowa) {
     char cel[50];
     printf("Szukaj nicku: ");
-    scanf("%s", cel);
+    scanf("%49s", cel);
     while (glowa != NULL) {
         if (strstr(glowa->nick, cel) != NULL) {
             printf("Znaleziono: %s, Kasa: %d\n", glowa->nick, glowa->kasa);
@@ -135,21 +137,6 @@ void zapisz(Gracz *glowa, char *nazwa) {
     fclose(f);
 }
 
-void wczytaj(Gracz **glowa, char *nazwa) {
-    FILE *f = fopen(nazwa, "r");
-    if (!f) return;
-    char n[50]; int r, k;
-    while (fscanf(f, "%s %d %d", n, &r, &k) == 3) {
-        Gracz *nowy = (Gracz*)malloc(sizeof(Gracz));
-        strcpy(nowy->nick, n);
-        nowy->rok = r;
-        nowy->kasa = k;
-        nowy->next = *glowa;
-        *glowa = nowy;
-    }
-    fclose(f);
-}
-
 void czysc(Gracz **glowa) {
     Gracz *tmp;
     while (*glowa != NULL) {
@@ -157,6 +144,23 @@ void czysc(Gracz **glowa) {
         *glowa = (*glowa)->next;
         free(tmp);
     }
+}
+
+void wczytaj(Gracz **glowa, char *nazwa) {
+    czysc(glowa);
+    FILE *f = fopen(nazwa, "r");
+    if (!f) return;
+    char n[50]; int r, k;
+    while (fscanf(f, "%49s %d %d", n, &r, &k) == 3) {
+        Gracz *nowy = (Gracz*)malloc(sizeof(Gracz));
+        if (nowy == NULL) break;
+        strcpy(nowy->nick, n);
+        nowy->rok = r;
+        nowy->kasa = k;
+        nowy->next = *glowa;
+        *glowa = nowy;
+    }
+    fclose(f);
 }
 
 int losuj() {
@@ -169,7 +173,7 @@ int losuj() {
 void graj(Gracz *glowa) {
     char cel[50];
     printf("Kto gra (nick): ");
-    scanf("%s", cel);
+    scanf("%49s", cel);
     Gracz *g = glowa;
     while (g != NULL) {
         if (strcmp(g->nick, cel) == 0) break;
@@ -179,7 +183,7 @@ void graj(Gracz *glowa) {
 
     int wybor = 0;
     while (wybor != 2) {
-        printf(YELLOW "\nGrasz jako: %s | Saldo: %d\n" RESET, g->nick, g->kasa);
+        printf("\nGrasz jako: %s | Saldo: %d\n", g->nick, g->kasa);
         printf("1. Rozdanie\n2. Wyjscie\nWybor: ");
         scanf("%d", &wybor);
 
@@ -188,7 +192,7 @@ void graj(Gracz *glowa) {
             printf("Stawka: ");
             scanf("%d", &stawka);
             if (stawka > g->kasa || stawka < 1) {
-                printf(RED "Bledna stawka.\n" RESET);
+                printf("Bledna stawka.\n");
                 continue;
             }
 
@@ -197,8 +201,8 @@ void graj(Gracz *glowa) {
             printf("Masz: %d | Krupier: %d\n", pG, pK);
 
             if (pG == 21) {
-                printf(GREEN "Blackjack!\n" RESET);
-                g->kasa += (stawka * 1.5);
+                printf("Blackjack!\n");
+                g->kasa += (stawka * 3) / 2;
             } else {
                 int dec = 1;
                 while (pG < 21 && dec == 1) {
@@ -210,16 +214,16 @@ void graj(Gracz *glowa) {
                     }
                 }
                 if (pG > 21) {
-                    printf(RED "Lipa! Przegrales.\n" RESET);
+                    printf("Lipa! Przegrales.\n");
                     g->kasa -= stawka;
                 } else {
                     while (pK < 17) pK += losuj();
                     printf("Krupier ma: %d\n", pK);
                     if (pK > 21 || pG > pK) {
-                        printf(GREEN "Wygrywasz!\n" RESET);
+                        printf("Wygrywasz!\n");
                         g->kasa += stawka;
                     } else if (pG < pK) {
-                        printf(RED "Przegrywasz.\n" RESET);
+                        printf("Przegrywasz;(\n");
                         g->kasa -= stawka;
                     } else {
                         printf("Remis.\n");

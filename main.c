@@ -9,13 +9,13 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    srand(time(NULL));
     Gracz *baza = NULL;
     wczytaj(&baza, argv[1]);
-    srand(time(NULL));
 
     int opcja = 0;
     while (opcja != 9) {
-        printf("\n---Nielegalne Kasyno Online VIP---\n");
+        printf("\n---Nielegalne Kasyno Online---\n");
         printf("1. Dodaj gracza\n");
         printf("2. Usun gracza\n");
         printf("3. Edytuj gracza\n");
@@ -28,7 +28,8 @@ int main(int argc, char *argv[]) {
         printf("Wybor: ");
         
         if (scanf("%d", &opcja) != 1) {
-            while(getchar() != '\n');
+            int c;
+            while((c = getchar()) != '\n' && c != EOF);
             continue;
         }
 

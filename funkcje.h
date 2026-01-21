@@ -1,6 +1,8 @@
 #ifndef FUNKCJE_H
 #define FUNKCJE_H
 
+int losuj();
+
 typedef struct Gracz {
     char nick[50];
     int rok;
